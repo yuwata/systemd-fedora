@@ -150,6 +150,7 @@ Source25:       98-default-mac-none.link
 
 Source26:       systemd-user
 Source27:       10-oomd-app-slice-swap-defaults.conf
+Source28:       systemd-boot-install
 
 %if 0%{?fedora} < 40 && 0%{?rhel} < 10
 # Work-around for dracut issue: run generators directly when we are in initrd
@@ -173,6 +174,7 @@ Patch:          0001-core-create-userdb-root-directory-with-correct-label.patch
 
 %ifarch %{ix86} x86_64 aarch64 riscv64 loongarch64
 %global want_bootloader 1
+BuildRequires:  glibc-common
 %endif
 
 BuildRequires:  gcc
@@ -606,13 +608,12 @@ This code should be considered experimental for now.
 Summary:        Tool to build Unified Kernel Images
 Requires:       systemd = %{noarch_requires_version}
 
-Requires:       (systemd-boot if %{shrink:(
-        filesystem(x86-32) or
-        filesystem(x86-64) or
-        filesystem(aarch64) or
-        filesystem(riscv64) or
-        filesystem(loongarch64)
-)})
+# ukify is noarch, as are the stubs; select the native stubs even if foreign ones are installed.
+Requires:       (systemd-boot-unsigned-ia32 if filesystem(x86-32))
+Requires:       (systemd-boot-unsigned-x64 if filesystem(x86-64))
+Requires:       (systemd-boot-unsigned-aa64 if filesystem(aarch64))
+Requires:       (systemd-boot-unsigned-riscv64 if filesystem(riscv64))
+Requires:       (systemd-boot-unsigned-loongarch64 if filesystem(loongarch64))
 Requires:       python3dist(pefile)
 Requires:       python3dist(zstandard)
 Requires:       python3dist(cryptography)
@@ -635,42 +636,62 @@ with a command line, and possibly PCR measurements and other metadata, into a
 Unified Kernel Image (UKI).
 
 %if 0%{?want_bootloader}
-%if %{without obs}
-%package boot-unsigned
-Summary: UEFI boot manager (unsigned version)
+%package -n systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch}
+Summary: UEFI boot manager, kernel stub and add-on stub for %{efi_arch} firmware
+License: LGPL-2.1-or-later
+BuildArch: noarch
+AutoReq: no
 
+%if %{with obs}
+# OBS signs the loader in place. The same RPM supplies the unsigned stubs.
 Provides: systemd-boot-unsigned-%{efi_arch} = %version-%release
-Provides: systemd-boot = %version-%release
-Provides: systemd-boot%{_isa} = %version-%release
-# A provides with just the version, no release or dist, used to build systemd-boot
+Obsoletes: systemd-boot-unsigned-%{efi_arch} <= %version-%release
+# Older native OBS integration RPMs owned the EFI files themselves.
+Conflicts: systemd-boot%{_isa} < %version-%release
+Provides: systemd-boot-signed = %version-%release
+Provides: systemd-boot-signed%{_isa} = %version-%release
+Provides: version(systemd-boot-signed) = %version
+Provides: version(systemd-boot-signed)%{_isa} = %version
+Obsoletes: systemd-boot-signed <= %version-%release
+Provides: systemd-boot-%{efi_arch} = %version-%release
+%endif
+Provides: systemd-boot-unsigned = %version-%release
+Provides: systemd-boot-unsigned%{_isa} = %version-%release
+Obsoletes: systemd-boot-unsigned <= %version-%release
+# The old noarch signed RPM also shipped this EFI architecture's stubs.
+Obsoletes: systemd-boot-%{efi_arch} < 263~rc1
 Provides: version(systemd-boot-unsigned) = %version
 Provides: version(systemd-boot-unsigned)%{_isa} = %version
 
-%description boot-unsigned
-systemd-boot (short: sd-boot) is a simple UEFI boot manager. It provides a
-graphical menu to select the entry to boot and an editor for the kernel command
-line. systemd-boot supports systems with UEFI firmware only.
+%description -n systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch}
+This package contains the systemd-boot loader, kernel stub and add-on stub for
+%{efi_arch} UEFI firmware. Install systemd-boot to configure the boot manager.
 
-This package contains the unsigned version. Install systemd-boot instead to get
-the version that works with Secure Boot.
-%else
 %package boot
-Summary: UEFI boot manager (signed version)
-
-Provides: systemd-boot-signed-%{efi_arch} = %version-%release
-Provides: systemd-boot = %version-%release
-Provides: systemd-boot%{_isa} = %version-%release
-# A provides with just the version, no release or dist, used to build systemd-boot
-Provides: version(systemd-boot-signed) = %version
-Provides: version(systemd-boot-signed)%{_isa} = %version
+Summary: UEFI boot manager, tools and services
+Requires: systemd%{_isa} = %{version}-%{release}
+Requires: systemd-tools%{_isa} = %{version}-%{release}
+# Upgrades from the old signed boot manager need the ESP installer, not just the signed payload.
+Provides: systemd-boot-%{efi_arch} = %version-%release
+Obsoletes: systemd-boot-%{efi_arch} < 263~rc1
+Requires: systemd-boot-unsigned-%{efi_arch} = %{version}-%{release}
+# On Fedora the signing SRPM has its own release number.
+Requires: systemd-boot-signed-%{efi_arch} = %{version}
+Conflicts: systemd-udev < %{version}-%{release}
+Conflicts: shim-%{efi_arch} < 16.0
+Requires: coreutils
+Requires: diffutils
+Requires: grep
+Requires: rpm
+Requires: util-linux
+Requires: (efibootmgr >= 18 if shim-%{efi_arch})
+Requires: (glibc-common if shim-%{efi_arch})
 
 %description boot
-systemd-boot (short: sd-boot) is a simple UEFI boot manager. It provides a
-graphical menu to select the entry to boot and an editor for the kernel command
-line. systemd-boot supports systems with UEFI firmware only.
-
-This package contains the signed version.
-%endif
+Tools, services and documentation for managing systemd-boot. On EFI systems
+with Fedora shim installed and no GRUB EFI package selected, installing this
+package configures shim to start the signed systemd-boot loader. A lower
+priority Fedora (fallback) entry uses shim to start the fallback loader.
 %endif
 
 %package import-keys
@@ -1274,13 +1295,19 @@ install -m 0644 -t %{buildroot}%{_prefix}/lib/pam.d/ %{SOURCE26}
 
 %find_lang %{name}
 
+%if 0%{?want_bootloader}
+install -Dm0755 %{SOURCE28} %{buildroot}%{pkgdir}/systemd-boot-install
+install -d %{buildroot}%{_prefix}/lib/efi/systemd-boot/%{version}-%{release}/EFI/{systemd,%{efi_vendor}}
+printf '%s,\n' '\EFI\systemd\systemd-boot%{efi_arch}.efi' |
+    iconv -f ASCII -t UTF-16LE > %{buildroot}%{_prefix}/lib/efi/systemd-boot/%{version}-%{release}/EFI/%{efi_vendor}/options.csv
+install -Dm0644 -t %{buildroot}%{_licensedir}/systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch} LICENSE.LGPL2.1
+%if %{with obs}
+BRP_PESIGN_FILES=%{pkgdir}/boot/efi/systemd-boot%{efi_arch}.efi BRP_PESIGN_PACKAGES=systemd-boot-signed-%{efi_arch} /usr/lib/rpm/brp-suse.d/brp-99-pesign
+%endif
+%endif
+
 # Split files in build root into rpms
 python3 %{SOURCE2} %buildroot %{!?want_bootloader:--no-bootloader}
-
-# Stage sd-boot binaries for signing
-%if %{with obs} && 0%{?want_bootloader}
-BRP_PESIGN_FILES=/usr/lib/systemd/boot/efi/systemd-boot%{efi_arch}.efi BRP_PESIGN_PACKAGES=systemd-boot /usr/lib/rpm/brp-suse.d/brp-99-pesign
-%endif
 
 %check
 %if %{with tests}
@@ -1369,6 +1396,26 @@ if [ -f %{_localstatedir}/lib/rpm-state/systemd-getty-was-active ]; then
     systemctl --no-reload enable getty@.service || :
 fi
 
+%if 0%{?want_bootloader}
+%global boot_services %{shrink:
+                         systemd-bless-boot.service
+                         systemd-boot-random-seed.service
+                         systemd-boot-update.service
+                         systemd-bootctl.socket
+                         systemd-bootctl@.service
+                      }
+
+%post boot
+%systemd_post %boot_services
+
+%preun boot
+%systemd_preun %boot_services
+
+# Also runs on installation of this package when the EFI payloads already exist.
+%transfiletriggerin boot -- %{pkgdir}/boot/efi/ %{_prefix}/lib/efi/shim/
+%{pkgdir}/systemd-boot-install %{efi_arch} %{efi_vendor} %{_prefix}/lib/efi/systemd-boot/%{version}-%{release}/EFI %{pkgdir}/boot/efi/systemd-boot%{efi_arch}.efi%[%{with obs}?"":".signed"]
+%endif
+
 %global udev_services %{shrink:
                         cryptsetup-pre.target
                         cryptsetup.target
@@ -1401,7 +1448,6 @@ fi
                         system-systemd\\\\x2dveritysetup.slice
                         systemd-backlight@.service
                         systemd-binfmt.service
-                        systemd-bless-boot.service
                         systemd-bsod.service
                         systemd-coredump.socket
                         systemd-coredump@.service
@@ -1465,12 +1511,6 @@ fi
                         systemd-volatile-root.service
                         veritysetup-pre.target
                         veritysetup.target
-                        %{?want_bootloader:
-                          systemd-boot-random-seed.service
-                          systemd-boot-update.service
-                          systemd-bootctl.socket
-                          systemd-bootctl@.service
-                         }
                        }
 
 %post udev
@@ -1643,11 +1683,17 @@ fi
 
 %files ukify -f .file-list-ukify
 %if 0%{?want_bootloader}
-%if %{without obs}
-%files boot-unsigned -f .file-list-boot
-%else
 %files boot -f .file-list-boot
-%endif
+%ghost %{_prefix}/lib/efi/systemd-boot/%{version}-%{release}/EFI/systemd/systemd-boot%{efi_arch}.efi
+
+%files -n systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch}
+%license %{_licensedir}/systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch}/
+%dir %{pkgdir}
+%dir %{pkgdir}/boot
+%dir %{pkgdir}/boot/efi
+%{pkgdir}/boot/efi/systemd-boot%{efi_arch}.efi
+%{pkgdir}/boot/efi/linux%{efi_arch}.efi.stub
+%{pkgdir}/boot/efi/addon%{efi_arch}.efi.stub
 %endif
 
 %files import-keys -f .file-list-import-keys

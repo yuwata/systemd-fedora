@@ -1,10 +1,11 @@
 import re, sys, os, collections
 
 buildroot = sys.argv[1]
+bootloader = '--no-bootloader' not in sys.argv
 
 potentially_empty_outputs = [
     'standalone-report',
-    *(['boot'] if '--no-bootloader' in sys.argv else []),
+    *([] if bootloader else ['boot']),
 ]
 
 known_files = '''
@@ -48,6 +49,7 @@ known_files = {line.split()[-1]:line for line in known_files.splitlines()
                if line and not line.startswith('#')}
 
 tools = {
+    'bootctl',
     'busctl',
     'portablectl',
     'systemctl',
@@ -249,6 +251,14 @@ for file in files(buildroot):
 
     elif 'imds' in n:
         o = outputs['imds']
+
+    elif bootloader and (n == '/usr/lib/systemd/boot/efi' or n.startswith('/usr/lib/systemd/boot/efi/')):
+        # The spec lists the EFI payload explicitly. Fail the RPM build on unexpected additions.
+        continue
+    elif bootloader and (n == '/usr/lib/efi' or n.startswith('/usr/lib/efi/systemd-boot') or
+                         re.search(r'bootctl|systemd-bless-boot|systemd-boot-(random-seed|update|clear-sysfail|install)|'
+                                   r'/man/[^/]+/(sd-stub|systemd-stub|linux\w+\.efi\.stub)\.', n)):
+        o = outputs['boot']
 
     elif re.search(r'''udev(?!\.pc)|
                        hwdb|
