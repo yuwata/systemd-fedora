@@ -1485,7 +1485,6 @@ fi
                         systemd-pcrphase-initrd.service
                         systemd-pcrphase-sysinit.service
                         systemd-pcrphase.service
-                        systemd-portabled.service
                         systemd-pstore.service
                         systemd-quotacheck-root.service
                         systemd-quotacheck@.service
@@ -1529,6 +1528,9 @@ systemd-hwdb update &>/dev/null
 # Restart some services.
 # Others are either oneshot services, or sockets, and restarting them causes issues (#1378974)
 %systemd_posttrans_with_restart systemd-udevd.service systemd-timesyncd.service systemd-homed.service systemd-oomd.service systemd-portabled.service
+
+%posttrans container
+%systemd_posttrans_with_restart systemd-portabled.service
 
 %global journal_remote_units_restart systemd-journal-gatewayd.service systemd-journal-remote.service systemd-journal-upload.service
 %global journal_remote_units_norestart systemd-journal-gatewayd.socket systemd-journal-remote.socket
