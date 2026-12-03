@@ -608,7 +608,7 @@ This code should be considered experimental for now.
 
 %package ukify
 Summary:        Tool to build Unified Kernel Images
-Requires:       systemd = %{noarch_requires_version}
+Requires:       systemd-tools = %{noarch_requires_version}
 
 # ukify is noarch, as are the stubs; select the native stubs even if foreign ones are installed.
 Requires:       (systemd-boot-unsigned-ia32 if filesystem(x86-32))
