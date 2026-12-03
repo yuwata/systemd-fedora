@@ -170,6 +170,8 @@ Patch:          30846.patch
 # We can drop this after SELinux policy is updated to handle the transition.
 Patch:          0001-core-create-userdb-root-directory-with-correct-label.patch
 
+# patch to make 'fedpkg local' builds not failed if 32-bit EFI deps are installed
+Patch:          0001-meson-add-Defi-secondary-arch-feature-option.patch
 %endif
 
 %ifarch %{ix86} x86_64 aarch64 riscv64 loongarch64
@@ -997,6 +999,7 @@ CONFIGURE_OPTS=(
         -Dlibfido2=enabled
         -Dxenctrl=%[0%{?have_xen}?"enabled":"disabled"]
         -Defi=true
+        -Defi-secondary-arch=disabled
         -Dsysupdate=enabled
         -Dsysupdated=enabled
         -Dtpm=true
