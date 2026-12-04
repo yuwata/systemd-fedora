@@ -652,8 +652,6 @@ Obsoletes: systemd-boot-unsigned-%{efi_arch} < %version-%release
 Conflicts: systemd-boot%{_isa} < %version-%release
 Provides: systemd-boot-signed = %version-%release
 Provides: systemd-boot-signed%{_isa} = %version-%release
-Provides: version(systemd-boot-signed) = %version
-Provides: version(systemd-boot-signed)%{_isa} = %version
 Obsoletes: systemd-boot-signed < %version-%release
 Provides: systemd-boot-%{efi_arch} = %version-%release
 %endif
@@ -662,8 +660,6 @@ Provides: systemd-boot-unsigned%{_isa} = %version-%release
 Obsoletes: systemd-boot-unsigned < %version-%release
 # The old noarch signed RPM also shipped this EFI architecture's stubs.
 Obsoletes: systemd-boot-%{efi_arch} < 263~rc1
-Provides: version(systemd-boot-unsigned) = %version
-Provides: version(systemd-boot-unsigned)%{_isa} = %version
 
 %description -n systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch}
 This package contains the systemd-boot loader, kernel stub and add-on stub for
