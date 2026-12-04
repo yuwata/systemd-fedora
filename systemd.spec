@@ -666,17 +666,19 @@ This package contains the systemd-boot loader, kernel stub and add-on stub for
 %{efi_arch} UEFI firmware. Install systemd-boot to configure the boot manager.
 
 %package boot
-Summary: UEFI boot manager, tools and services
+Summary: UEFI boot manager, tools, and services
 Requires: systemd%{_isa} = %{version}-%{release}
 Requires: systemd-tools%{_isa} = %{version}-%{release}
+
 # Upgrades from the old signed boot manager need the ESP installer, not just the signed payload.
-Provides: systemd-boot-%{efi_arch} = %version-%release
 Obsoletes: systemd-boot-%{efi_arch} < 263~rc1
-Requires: systemd-boot-unsigned-%{efi_arch} = %{version}-%{release}
-# On Fedora the signing SRPM has its own release number.
-Requires: systemd-boot-signed-%{efi_arch} = %{version}
+# On Fedora the signing SRPM has its own release number, so only require matching version
+Requires: (systemd-boot-signed-%{efi_arch} > %{version} or systemd-boot-unsigned-%{efi_arch} = %{version}-%{release})
+Recommends: systemd-boot-signed-%{efi_arch} > %{version}
+
 Conflicts: systemd-udev < %{version}-%{release}
 Conflicts: shim-%{efi_arch} < 16.0
+
 Requires: coreutils
 Requires: diffutils
 Requires: grep
