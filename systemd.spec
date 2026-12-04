@@ -20,9 +20,7 @@
 
 %bcond bzip2     1
 %bcond gnutls    1
-# TODO: re-enable once SELinux policy catches up
-# https://bugzilla.redhat.com/show_bug.cgi?id=2585813
-%bcond rust      %[%{?__isa_bits} >= 64 && %{with upstream}]     # disabled on i686
+%bcond rust      %[%{?__isa_bits} >= 64]     # disabled on i686
 %bcond lz4       1
 %bcond xz        1
 %bcond zlib      1
@@ -93,7 +91,7 @@ Url:            https://systemd.io
 # But don't do that on OBS, otherwise the version subst fails, and will be
 # like 257-123-gabcd257.1 instead of 257-123-gabcd
 %if %{without obs}
-Version:        %{?version_override}%{!?version_override:263~rc1}
+Version:        %{?version_override}%{!?version_override:263~rc2}
 %else
 Version:        %{?version_override}%{!?version_override:%(cat meson.version)}
 %endif
@@ -169,9 +167,6 @@ Patch:          30846.patch
 # userdb: create userdb root directory with correct label
 # We can drop this after SELinux policy is updated to handle the transition.
 Patch:          0001-core-create-userdb-root-directory-with-correct-label.patch
-
-# patch to make 'fedpkg local' builds not failed if 32-bit EFI deps are installed
-Patch:          0001-meson-add-Defi-secondary-arch-feature-option.patch
 %endif
 
 %ifarch %{ix86} x86_64 aarch64 riscv64 loongarch64
@@ -920,6 +915,9 @@ sed -r -i 's/^u!/u/' sysusers.d/*.conf*
 # Disable the preset for systemd-coredumd to work with old SELinux policy
 sed -r -i '/enable systemd-coredumpd.service/d' presets/90-systemd.preset
 
+# Disable systemd-keyring-setup while it is experimental
+sed -r -i '/enable systemd-keyring-setup.service/d' presets/90-systemd.preset
+
 %build
 echo %{status}
 
@@ -1060,15 +1058,9 @@ CONFIGURE_OPTS=(
 
         # Make sure we use the original paths to maintain compatibility
         # with unmerged systems
-        -Dquotaon-path=/usr/sbin/quotaon
-        -Dquotacheck-path=/usr/sbin/quotacheck
-        -Dkmod-path=/usr/bin/kmod
-        -Dkexec-path=/usr/sbin/kexec
         -Dsulogin-path=/usr/sbin/sulogin
         -Dmount-path=/usr/bin/mount
         -Dumount-path=/usr/bin/umount
-        -Dloadkeys-path=/usr/bin/loadkeys
-        -Dsetfont-path=/usr/bin/setfont
         -Dnologin-path=/usr/sbin/nologin
 
         # For now, let's build the bootloader in the same places where we
