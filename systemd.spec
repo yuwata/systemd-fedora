@@ -685,8 +685,8 @@ Requires: (glibc-common if shim-%{efi_arch})
 
 %description boot
 Tools, services and documentation for managing systemd-boot. On EFI systems
-with Fedora shim installed and no GRUB EFI package selected, installing this
-package configures shim to start the signed systemd-boot loader. A lower
+with Fedora shim, the signed loader installed and no GRUB EFI package selected,
+this package configures shim to start systemd-boot. A lower
 priority Fedora (fallback) entry uses shim to start the fallback loader.
 %endif
 

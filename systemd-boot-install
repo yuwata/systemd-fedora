@@ -6,6 +6,11 @@ arch=$1 vendor=$2 component=$3 signed=$4
 boot=systemd-boot$arch.efi
 shim=shim$arch.efi
 
+# The trigger runs again when the signed payload is actually installed
+if [[ ! -e $signed && -f ${signed%.signed} ]] && ! rpm -q --quiet "systemd-boot-signed-$arch"; then
+    exit 0
+fi
+
 # Populate bootupd's component even if the ESP is not mounted.
 if [[ ! $signed -ef $component/systemd/$boot ]]; then
     ln -Lf "$signed" "$component/systemd/$boot"
