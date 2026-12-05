@@ -272,7 +272,7 @@ BuildRequires:  python3dist(pyelftools)
 # gzip and lzma are provided by the stdlib
 BuildRequires:  firewalld-filesystem
 BuildRequires:  libseccomp-devel
-BuildRequires:  meson >= 0.43
+BuildRequires:  meson >= %[%{with rust}?"1.4.0":"0.43"]
 BuildRequires:  gettext
 # We use RUNNING_ON_VALGRIND in tests, so the headers need to be available
 %ifarch %{valgrind_arches}
