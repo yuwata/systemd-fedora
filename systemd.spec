@@ -20,7 +20,8 @@
 
 %bcond bzip2     1
 %bcond gnutls    1
-%bcond rust      %[%{?__isa_bits} >= 64]     # disabled on i686
+# Rust is disabled on i686 and on C9S, where Meson predates Rust bindgen support.
+%bcond rust      %[%{?__isa_bits} >= 64 && (0%{?rhel} == 0 || 0%{?rhel} >= 10)]
 %bcond lz4       1
 %bcond xz        1
 %bcond zlib      1
