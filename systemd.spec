@@ -680,7 +680,7 @@ Requires: diffutils
 Requires: grep
 Requires: rpm
 Requires: util-linux
-Requires: (efibootmgr >= 18 if shim-%{efi_arch})
+Requires: (efibootmgr if shim-%{efi_arch})
 Requires: (glibc-common if shim-%{efi_arch})
 
 %description boot
