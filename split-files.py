@@ -5,7 +5,7 @@ bootloader = '--no-bootloader' not in sys.argv
 
 potentially_empty_outputs = [
     'standalone-report',
-    *([] if bootloader else ['boot']),
+    *([] if bootloader else ['boot', 'bless-boot']),
 ]
 
 known_files = '''
@@ -89,6 +89,7 @@ outputs = {suffix: open(f'.file-list-{suffix}', 'w')
                    'imds',
                    'ukify',
                    'boot',
+                   'bless-boot',
                    'pam',
                    'rpm-macros',
                    'sysusers',
@@ -255,8 +256,10 @@ for file in files(buildroot):
     elif bootloader and (n == '/usr/lib/systemd/boot/efi' or n.startswith('/usr/lib/systemd/boot/efi/')):
         # The spec lists the EFI payload explicitly. Fail the RPM build on unexpected additions.
         continue
+    elif bootloader and 'systemd-bless-boot' in n:
+        o = outputs['bless-boot']
     elif bootloader and (n == '/usr/lib/efi' or n.startswith('/usr/lib/efi/systemd-boot') or
-                         re.search(r'bootctl|systemd-bless-boot|systemd-boot-(random-seed|update|clear-sysfail|install)|'
+                         re.search(r'bootctl|systemd-boot-(random-seed|update|clear-sysfail|install)|'
                                    r'/man/[^/]+/(sd-stub|systemd-stub|linux\w+\.efi\.stub)\.', n)):
         o = outputs['boot']
 

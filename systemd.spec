@@ -664,6 +664,7 @@ This package contains the systemd-boot loader, kernel stub and add-on stub for
 %package boot
 Summary: UEFI boot manager, tools, and services
 Requires: systemd%{_isa} = %{version}-%{release}
+Requires: systemd-bless-boot%{_isa} = %{version}-%{release}
 Requires: systemd-tools%{_isa} = %{version}-%{release}
 
 # Upgrades from the old signed boot manager need the ESP installer, not just the signed payload.
@@ -688,6 +689,13 @@ Tools, services and documentation for managing systemd-boot. On EFI systems
 with Fedora shim, the signed loader installed and no GRUB EFI package selected,
 this package configures shim to start systemd-boot. A lower
 priority Fedora (fallback) entry uses shim to start the fallback loader.
+
+%package bless-boot
+Summary: Service and generator for marking successful boots
+Requires: systemd%{_isa} = %{version}-%{release}
+
+%description bless-boot
+Marks the current boot loader entry as successful when boot counting is active.
 %endif
 
 %package import-keys
@@ -1392,7 +1400,6 @@ fi
 
 %if 0%{?want_bootloader}
 %global boot_services %{shrink:
-                         systemd-bless-boot.service
                          systemd-boot-random-seed.service
                          systemd-boot-update.service
                          systemd-bootctl.socket
@@ -1404,6 +1411,12 @@ fi
 
 %preun boot
 %systemd_preun %boot_services
+
+%post bless-boot
+%systemd_post systemd-bless-boot.service
+
+%preun bless-boot
+%systemd_preun systemd-bless-boot.service
 
 # Also runs on installation of this package when the EFI payloads already exist.
 %transfiletriggerin boot -- %{pkgdir}/boot/efi/ %{_prefix}/lib/efi/shim/
@@ -1681,6 +1694,8 @@ fi
 %if 0%{?want_bootloader}
 %files boot -f .file-list-boot
 %ghost %{_prefix}/lib/efi/systemd-boot/%{version}-%{release}/EFI/systemd/systemd-boot%{efi_arch}.efi
+
+%files bless-boot -f .file-list-bless-boot
 
 %files -n systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch}
 %license %{_licensedir}/systemd-boot-%[%{with obs}?"signed":"unsigned"]-%{efi_arch}/
