@@ -609,7 +609,7 @@ Requires:       systemd-tools = %{noarch_requires_version}
 # ukify is noarch, as are the stubs; select the native stubs even if foreign ones are installed.
 Requires:       (systemd-boot-unsigned-ia32 if filesystem(x86-32))
 Requires:       (systemd-boot-unsigned-x64 if filesystem(x86-64))
-Requires:       (systemd-boot-unsigned-aa64 if filesystem(aarch64))
+Requires:       (systemd-boot-unsigned-aa64 if filesystem(aarch-64))
 Requires:       (systemd-boot-unsigned-riscv64 if filesystem(riscv64))
 Requires:       (systemd-boot-unsigned-loongarch64 if filesystem(loongarch64))
 Requires:       python3dist(pefile)
