@@ -32,13 +32,13 @@ device=$(findmnt --noheadings --types vfat --output SOURCE --mountpoint "$esp")
 tmp=
 trap 'if [[ -n $tmp ]]; then rm -f -- "$tmp"; fi' EXIT
 same_file() {
-    local rc
-    if cmp -s "$1" "$2"; then return 0; else rc=$?; fi
-    if (( rc > 1 )); then
+    local a b
+    # Read from stdin so that the output does not contain the file name.
+    if ! a=$(sha256sum <"$1") || ! b=$(sha256sum <"$2"); then
         echo "Cannot compare $1 with $2." >&2
-        exit "$rc"
+        exit 1
     fi
-    return 1
+    [[ $a == "$b" ]]
 }
 
 copy_to_esp() {

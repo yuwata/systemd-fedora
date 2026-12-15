@@ -677,7 +677,6 @@ Conflicts: systemd-udev < %{version}-%{release}
 Conflicts: shim-%{efi_arch} < 16.0
 
 Requires: coreutils
-Requires: diffutils
 Requires: grep
 Requires: rpm
 Requires: util-linux
