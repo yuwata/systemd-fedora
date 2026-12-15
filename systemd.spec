@@ -679,7 +679,7 @@ Conflicts: shim-%{efi_arch} < 16.0
 Requires: coreutils
 Requires: grep
 Requires: rpm
-Requires: util-linux
+Requires: util-linux-core
 Requires: (efibootmgr if shim-%{efi_arch})
 Requires: (glibc-common if shim-%{efi_arch})
 

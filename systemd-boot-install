@@ -27,7 +27,8 @@ if ! esp=$(bootctl --print-esp-path); then
     echo "Skipping systemd-boot installation: no accessible ESP." >&2
     exit 0
 fi
-device=$(findmnt --noheadings --types vfat --output SOURCE --mountpoint "$esp")
+info=$(findmnt --noheadings --raw --types vfat --output SOURCE,MAJ:MIN,PARTUUID --mountpoint "$esp")
+read -r device devno uuid <<< "$info"
 
 tmp=
 trap 'if [[ -n $tmp ]]; then rm -f -- "$tmp"; fi' EXIT
@@ -87,9 +88,10 @@ if ! findmnt --noheadings --types efivarfs --options rw --mountpoint /sys/firmwa
     exit 0
 fi
 
-info=$(lsblk --nodeps --noheadings --raw --paths --output PKNAME,PARTN,PARTUUID "$device")
-read -r disk part uuid <<< "$info"
-if [[ -z $disk || ! $part =~ ^[0-9]+$ || -z $uuid ]]; then
+sysfs=$(realpath "/sys/dev/block/$devno")
+disk=${sysfs%/*}; disk=/dev/${disk##*/}; disk=${disk//!//}
+part=$(cat "$sysfs/partition" 2>/dev/null || :)
+if [[ ! -b $disk || ! $part =~ ^[0-9]+$ || -z $uuid ]]; then
     echo "Cannot identify the disk and partition backing ESP $esp ($device)." >&2
     exit 1
 fi
