@@ -1536,7 +1536,7 @@ systemd-hwdb update &>/dev/null
 %systemd_posttrans_with_restart systemd-udevd.service systemd-timesyncd.service systemd-homed.service systemd-oomd.service systemd-portabled.service
 
 %posttrans container
-%systemd_posttrans_with_restart systemd-portabled.service
+%systemd_posttrans_with_restart systemd-mountfsd.service systemd-nsresourced.service systemd-portabled.service
 
 %global journal_remote_units_restart systemd-journal-gatewayd.service systemd-journal-remote.service systemd-journal-upload.service
 %global journal_remote_units_norestart systemd-journal-gatewayd.socket systemd-journal-remote.socket
